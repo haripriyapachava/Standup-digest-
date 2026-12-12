@@ -132,7 +132,16 @@ $env:DATABASE_PATH = ".\outputs\standup_digest.db"
 ```
 
 `.env.example` is a safe template; the application does not automatically load
-`.env` files.
+`.env` files. Set the following in the backend process before starting it:
+
+```powershell
+$env:API_KEY = "replace-with-a-long-random-api-key"
+$env:CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+```
+
+Every API endpoint requires the `X-API-Key` header. The API returns `503` if
+`API_KEY` is not configured and `401` if the supplied key is missing or wrong.
+The frontend reads `VITE_API_KEY` and sends it automatically.
 
 ## Run the backend and frontend
 
@@ -155,10 +164,12 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 Open the dashboard at `http://localhost:5173`. The API listens at
 `http://127.0.0.1:8000`; its Swagger UI is at `http://127.0.0.1:8000/docs`.
-The backend permits browser requests only from the local Vite origins on port
-5173. To point the frontend at another local backend, copy
-`frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL`.
-Restart Vite after changing the value. Stop either server with `Ctrl+C`.
+The backend permits browser requests from `CORS_ORIGINS`, defaulting to the
+local Vite origins on port 5173. To configure the frontend, copy
+`frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL` and
+`VITE_API_KEY` to the backend URL and the same API key configured in the
+backend. Restart Vite after changing either value. Stop either server with
+`Ctrl+C`.
 
 The dashboard pages are Dashboard, Employee Updates, Daily Digest, Execution
 History, and Error Logs. Dashboard values, updates, digests, execution records,
@@ -278,15 +289,18 @@ npm run build
 - The input data is synthetic and local; there is no scheduler or real company
   system connector.
 - Notification previews and delivery attempts are simulated only.
-- The API has no authentication and is intended for local development only;
-  do not expose it publicly as-is.
+- The API requires a shared API key. A key placed in `VITE_API_KEY` is included
+  in the public frontend bundle and can be inspected by visitors; this is only
+  a basic gate, not production-grade authentication. Use a server-side proxy or
+  user-based authentication before exposing the service publicly.
 - SQLite is suitable for this single-machine prototype; concurrent or
   multi-user deployments would need a production database and operational
   controls.
 - Event IDs are treated as globally unique in the configured database. Reusing
   an ID is treated as a duplicate.
-- `.env.example` is not auto-loaded. Only `DATABASE_PATH` is currently read
-  from the process environment.
+- `.env.example` files are not auto-loaded. The backend reads `DATABASE_PATH`,
+  `API_KEY`, and `CORS_ORIGINS`; Vite reads `VITE_API_BASE_URL` and
+  `VITE_API_KEY` at build time.
 
 Possible next steps include adding authenticated access, scheduled execution,
 retention policies, stronger operational monitoring, and carefully reviewed

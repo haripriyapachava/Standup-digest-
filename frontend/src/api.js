@@ -1,6 +1,7 @@
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
 ).replace(/\/+$/, '')
+const API_KEY = import.meta.env.VITE_API_KEY?.trim() || ''
 
 export class ApiError extends Error {
   constructor(message, status, body) {
@@ -21,14 +22,25 @@ function messageFromResponse(body, fallback) {
 }
 
 async function request(path, options = {}) {
+  if (!API_KEY) {
+    throw new ApiError(
+      'The API key is not configured. Set VITE_API_KEY and restart the frontend.',
+      0,
+      null,
+    )
+  }
+
+  const headers = new Headers(options.headers)
+  headers.set('X-API-Key', API_KEY)
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
   let response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
-      headers: {
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...options.headers,
-      },
+      headers,
     })
   } catch {
     throw new ApiError(

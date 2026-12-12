@@ -105,8 +105,12 @@ not a reason to submit secrets.
 
 The Error Logs page reads recent entries through `GET /workflow/logs`; the API
 returns parsed, redacted log messages rather than exposing the log file path.
-The dashboard and other pages use the local API through the browser Fetch
-client. FastAPI CORS is restricted to the two local Vite origins on port 5173.
+The dashboard and other pages use the browser Fetch client, which sends the
+configured `X-API-Key` header to every API endpoint. The backend compares it
+with `API_KEY` from its process environment and rejects missing or incorrect
+keys; if the backend key is unset, it fails closed with a service-unavailable
+response. CORS origins come from the comma-separated `CORS_ORIGINS` environment
+variable, falling back to the two local Vite origins on port 5173.
 
 ### 7. Retry and simulated recovery
 
@@ -142,7 +146,10 @@ outcomes remain local simulations.
 ## Frontend behavior
 
 The Vite application is in `frontend/`. `src/api.js` sends Fetch requests to
-`VITE_API_BASE_URL` (default `http://127.0.0.1:8000`) and surfaces backend
+`VITE_API_BASE_URL` (default `http://127.0.0.1:8000`) and attaches the
+`VITE_API_KEY` value as `X-API-Key`. Since Vite embeds `VITE_` variables in
+the public bundle, this shared key is visible to frontend visitors and should
+not be treated as production-grade authentication. The client surfaces backend
 errors as readable messages. Dashboard metrics come from the latest persisted
 digest; updates, execution history, and logs come from their corresponding
 backend endpoints. An empty database is represented as an empty state rather

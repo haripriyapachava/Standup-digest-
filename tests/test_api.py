@@ -7,12 +7,15 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
+TEST_API_KEY = "TEST_ONLY_STANDUP_API_KEY"
+
 
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """Use an isolated SQLite file for each API test."""
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "workflow-history.sqlite"))
-    return TestClient(app)
+    monkeypatch.setenv("API_KEY", TEST_API_KEY)
+    return TestClient(app, headers={"X-API-Key": TEST_API_KEY})
 
 
 def _valid_update() -> dict[str, object]:
@@ -32,6 +35,29 @@ def test_health_endpoint_reports_running_status(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_api_routes_require_a_valid_api_key(client: TestClient) -> None:
+    unauthenticated_client = TestClient(app)
+
+    assert unauthenticated_client.get("/health").status_code == 401
+    assert client.get(
+        "/health",
+        headers={"X-API-Key": "incorrect-test-key"},
+    ).status_code == 401
+    assert client.get("/health").status_code == 200
+
+
+def test_api_fails_closed_when_api_key_is_not_configured(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("API_KEY")
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "API authentication is not configured."
 
 
 def test_employee_updates_are_saved_and_included_in_the_next_digest(
@@ -104,12 +130,34 @@ def test_frontend_origin_is_allowed_by_cors(client: TestClient) -> None:
         headers={
             "Origin": "http://localhost:5173",
             "Access-Control-Request-Method": "POST",
-            "Access-Control-Request-Headers": "content-type",
+            "Access-Control-Request-Headers": "content-type,x-api-key",
         },
     )
 
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "x-api-key" in response.headers["access-control-allow-headers"].lower()
+
+
+def test_cors_origins_are_read_from_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.main import _get_cors_origins
+
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        "https://dashboard.example, https://preview.example/",
+    )
+    assert _get_cors_origins() == [
+        "https://dashboard.example",
+        "https://preview.example",
+    ]
+
+    monkeypatch.setenv("CORS_ORIGINS", "")
+    assert _get_cors_origins() == [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
 
 def test_workflow_logs_endpoint_returns_structured_recent_entries(
@@ -286,8 +334,12 @@ def test_database_failure_returns_safe_api_error(
     database_path = tmp_path / "not-a-database"
     database_path.mkdir()
     monkeypatch.setenv("DATABASE_PATH", str(database_path))
+    monkeypatch.setenv("API_KEY", TEST_API_KEY)
 
-    response = TestClient(app).get("/workflow/history")
+    response = TestClient(
+        app,
+        headers={"X-API-Key": TEST_API_KEY},
+    ).get("/workflow/history")
 
     assert response.status_code == 503
     assert response.json()["detail"]["status"] == "error"

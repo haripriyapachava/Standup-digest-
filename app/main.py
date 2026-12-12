@@ -1,14 +1,17 @@
 """FastAPI application entry point and local workflow API."""
 
+import os
+import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.database import (
@@ -24,16 +27,54 @@ from app.workflow import get_employee_updates, run_workflow
 
 logger = get_logger("api")
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+
+def _get_cors_origins() -> list[str]:
+    """Read comma-separated browser origins, with local development defaults."""
+    configured_origins = os.getenv("CORS_ORIGINS", "")
+    if not configured_origins.strip():
+        return DEFAULT_CORS_ORIGINS
+    return [
+        origin.strip().rstrip("/")
+        for origin in configured_origins.split(",")
+        if origin.strip()
+    ]
+
+
+def require_api_key(api_key: str | None = Depends(api_key_header)) -> None:
+    """Reject API requests unless the configured shared key matches."""
+    expected_api_key = os.getenv("API_KEY")
+    if not expected_api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="API authentication is not configured.",
+        )
+    if api_key is None or not secrets.compare_digest(
+        api_key.encode("utf-8"),
+        expected_api_key.encode("utf-8"),
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="A valid API key is required.",
+        )
+
+
 app = FastAPI(
     title="Daily Standup Digest Automation",
     description="A local API for processing synthetic daily standup updates.",
     version="0.1.0",
+    dependencies=[Depends(require_api_key)],
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_get_cors_origins(),
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 
 
