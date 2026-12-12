@@ -1,0 +1,65 @@
+# Python-generated files
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+ENV/
+.tox/
+.nox/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.orig
+tmp/
+temp/
+.DS_Store
+Thumbs.db
+
+# JavaScript frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+.secrets/
+secrets.*
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local editor and extension metadata
+.vscode/
+.github/modernize/.runtime/
+
+# Local databases and generated data
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.db-journal
+*.sqlite-journal
+daily-digest-*.json
+outputs/*
+!outputs/.gitkeep
+logs/*
+!logs/.gitkeep

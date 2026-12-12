@@ -1,0 +1,50 @@
+[
+  {
+    "event_id": "evt-001",
+    "employee_name": "Avery Morgan",
+    "completed_tasks": ["Added request logging to the report endpoint"],
+    "ongoing_tasks": [],
+    "blockers": [],
+    "status": "completed",
+    "timestamp": "2026-12-12T09:00:00+05:30"
+  },
+  {
+    "event_id": "evt-002",
+    "employee_name": "Jordan Lee",
+    "completed_tasks": [],
+    "ongoing_tasks": ["Writing unit tests for input validation"],
+    "blockers": [],
+    "status": "in_progress",
+    "timestamp": "2026-12-12T09:05:00+05:30"
+  },
+  {
+    "event_id": "evt-003",
+    "employee_name": "Casey Patel",
+    "completed_tasks": ["Reviewed the sample event format"],
+    "ongoing_tasks": ["Connecting the local workflow stages"],
+    "blockers": ["Waiting for the agreed event schema from the integration team"],
+    "status": "blocked",
+    "timestamp": "2026-12-12T09:10:00+05:30"
+  },
+  {
+    "event_id": "evt-004",
+    "employee_name": "Taylor Kim",
+    "completed_tasks": [
+      "Documented the local setup steps",
+      "Added examples to the project README"
+    ],
+    "ongoing_tasks": ["Reviewing test coverage"],
+    "blockers": [],
+    "status": "in_progress",
+    "timestamp": "2026-12-12T09:15:00+05:30"
+  },
+  {
+    "event_id": "evt-005",
+    "employee_name": "Riley Chen",
+    "completed_tasks": [],
+    "ongoing_tasks": ["Checking the local SQLite schema design"],
+    "blockers": [],
+    "status": "in_progress",
+    "timestamp": "2026-12-12T09:20:00+05:30"
+  }
+]
